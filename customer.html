@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Carnival Snacks Menu</title>
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: #fff8ef;
+      margin: 0;
+      padding: 0;
+      text-align: center;
+      color: #333;
+    }
+    h1 {
+      background: #ff7b54;
+      color: white;
+      padding: 15px;
+      margin: 0;
+      border-bottom: 4px solid #ff5a2a;
+    }
+    .menu {
+      display: inline-block;
+      text-align: left;
+      background: #fff;
+      padding: 20px;
+      border-radius: 16px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      margin-top: 20px;
+    }
+    .menu label {
+      display: flex;
+      justify-content: space-between;
+      margin: 10px 0;
+      font-size: 1.1rem;
+    }
+    button {
+      background: #ff7b54;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 20px;
+      margin-top: 15px;
+      cursor: pointer;
+      font-size: 1rem;
+      transition: 0.3s;
+    }
+    button:hover {
+      background: #ff5a2a;
+    }
+    textarea {
+      width: 90%;
+      padding: 10px;
+      margin: 10px 0;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+    }
+    #status {
+      margin-top: 15px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <h1>🥪 Carnival Snacks Menu</h1>
+  <div class="menu">
+    <form id="orderForm">
+      <label><input type="checkbox" name="items" value="Veg Sandwich"> Veg Sandwich - ₹40</label>
+      <label><input type="checkbox" name="items" value="Cheese Garlic Bread"> Cheese Garlic Bread - ₹60</label>
+      <label><input type="checkbox" name="items" value="French Fries"> French Fries - ₹50</label>
+      <label><input type="checkbox" name="items" value="Pasta Salad"> Pasta Salad - ₹70</label>
+      <label><input type="checkbox" name="items" value="Fruit Smoothie"> Fruit Smoothie - ₹80</label>
+      <label><input type="checkbox" name="items" value="Choco Brownie"> Choco Brownie - ₹40</label>
+
+      <textarea id="suggestions" placeholder="Add your suggestions (e.g., extra cheese, less mayo)"></textarea>
+      <button type="submit">Place Order</button>
+      <p id="status"></p>
+    </form>
+  </div>
+
+  <!-- Firebase -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-app.js";
+    import { getFirestore, collection, addDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDdeyE6POdSHLGxWpucz2jFRkrCT5d5EkQ",
+      authDomain: "carnival-app-ac158.firebaseapp.com",
+      projectId: "carnival-app-ac158",
+      storageBucket: "carnival-app-ac158.firebasestorage.app",
+      messagingSenderId: "662028072395",
+      appId: "1:662028072395:web:2e77ca1f35d6707447f24e"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const form = document.getElementById("orderForm");
+    const status = document.getElementById("status");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const items = Array.from(document.querySelectorAll("input[name='items']:checked"))
+        .map(i => i.value);
+      const suggestions = document.getElementById("suggestions").value.trim();
+      if (items.length === 0) {
+        alert("Please select at least one item!");
+        return;
+      }
+
+      await addDoc(collection(db, "orders"), {
+        items,
+        suggestions,
+        status: "pending",
+        timestamp: new Date()
+      });
+
+      status.textContent = "✅ Order placed! Waiting for confirmation...";
+      form.reset();
+    });
+
+    onSnapshot(collection(db, "orders"), (snapshot) => {
+      snapshot.docChanges().forEach(change => {
+        if (change.type === "modified") {
+          const data = change.doc.data();
+          status.textContent = `Order ${data.status === 'accepted' ? '✅ Accepted!' : data.status === 'rejected' ? '❌ Rejected.' : 'Pending...'}`;
+        }
+      });
+    });
+  </script>
+</body>
+</html>
